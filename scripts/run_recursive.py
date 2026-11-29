@@ -58,6 +58,13 @@ CASES = {
     "two-branch": (surface(0.40, 0.21, 45, 305),
                    (BOX45, _box((0.20, 0.05, 0.30), (0.06, 0.06, 0.06), "box1")), (1, 1, 1),
                    "FEASIBLE (15000 samples); INCONCLUSIVE at 6000"),
+    # Infeasible across charts (2026-11-29 search, scratchpad scene3): goal
+    # reachable on its own, every u-slice has valid postures, the start reaches
+    # the q6 transition, and both charts are blocked. Centre of a cluster of 11
+    # neighbouring boxes that all pass (30000-sample PRM, three proof seeds).
+    "two-chart": (surface(0.40, 0.21, 45, 305),
+                  (BOX45, _box((0.20, -0.125, 0.16), (0.06, 0.06, 0.06), "box1")), (1, 1, 1),
+                  "INFEASIBLE, 3 walls (2 distinct, 1 reused)"),
     # EXP 2's patch stretched to y = 0.70: the wrist passes full reach at
     # u ~ 0.8, so the q4 fold crosses the patch and the goal edge is out of
     # reach. Old rule (fold unsupported): INCONCLUSIVE.
