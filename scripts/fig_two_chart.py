@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from fig_eight_pages import classify_slice, page_name, slice_mesh  # noqa: E402
+from fig_eight_pages import classify_slice, page_name, path_page_coords, slice_mesh  # noqa: E402
 from run_recursive import CASES  # noqa: E402
 from zzy_rss.arm import SrsArm  # noqa: E402
 from zzy_rss.chart import SrsChart  # noqa: E402
@@ -62,8 +62,11 @@ def main() -> None:
     built = [w for w in g["walls"] if not w.get("reused_from")]
     names = {w["node"]: f"W{k + 1}" for k, w in enumerate(built)}
     start_pg = page_name(start_signs)
-    other = [w["page"] for w in built if w["page"] != start_pg]
-    pages = [start_pg] + other[:1]
+    # Second panel: the chart across the q6 transition (flip s6).
+    pages = [start_pg, start_pg[:2] + ("-" if start_pg[2] == "+" else "+")]
+    path = None
+    if g.get("path_q") is not None:
+        path = path_page_coords(arm, surf, np.asarray(g["path_q"]))
 
     U, T = np.meshgrid(np.linspace(0, 1, args.grid), np.linspace(-np.pi, np.pi, args.grid))
     plt.rcParams.update({"font.size": 8, "font.family": "serif", "mathtext.fontset": "cm"})
@@ -86,6 +89,10 @@ def main() -> None:
             pts = np.concatenate([cv.pts for cv in d.curves])
             near = pts[np.argmin(np.abs(pts[:, 1] - v0))]
             ax.plot(near[0], np.degrees(near[2]), "o", ms=5, mfc="#f59e0b", mec="k", mew=0.6)
+        if path is not None:
+            on = path["page"] == pg
+            ax.plot(path["u"][on], np.degrees(path["theta"][on]), ".", ms=1.0, c="#047857",
+                    zorder=4)
         if pg == start_pg and th0 is not None:
             ax.plot([p3.start_u], [np.degrees(th0)], "*", ms=12, mfc="#ffd60a", mec="k",
                     clip_on=False, zorder=5)
@@ -106,10 +113,17 @@ def main() -> None:
         ax.annotate(r"$d$", (p[0], np.degrees(p[2])), xytext=(p[0] + 0.07, np.degrees(p[2]) + 30),
                     fontsize=9, arrowprops=dict(arrowstyle="-", lw=0.6))
         ax.text(0.985, 160, r"$\mathcal{G}$", color="#c1121f", ha="right", fontsize=10)
-    handles = [plt.Line2D([], [], c=WALL["W1"], lw=1.6,
-                          label=r"$W_1$: start $\nrightarrow\mathcal{G}$ (reused for $d\nrightarrow\mathcal{G}$)"),
-               plt.Line2D([], [], c=WALL["W2"], lw=1.6, label=r"$W_2$: $d\nrightarrow\mathcal{G}$"),
-               plt.Line2D([], [], ls="", marker="o", mfc="#f59e0b", mec="k", ms=5,
+    if len(built) > 1:
+        handles = [plt.Line2D([], [], c=WALL["W1"], lw=1.6, label=r"$W_1$: start $\nrightarrow"
+                              r"\mathcal{G}$ (reused for $d\nrightarrow\mathcal{G}$)"),
+                   plt.Line2D([], [], c=WALL["W2"], lw=1.6, label=r"$W_2$: $d\nrightarrow\mathcal{G}$")]
+    else:
+        handles = [plt.Line2D([], [], c=WALL["W1"], lw=1.6,
+                              label=r"$W_1$: start $\nrightarrow\mathcal{G}$ on the start chart")]
+    if path is not None:
+        handles.append(plt.Line2D([], [], ls="", marker=".", c="#047857", ms=6,
+                                  label="verified path (projected)"))
+    handles += [plt.Line2D([], [], ls="", marker="o", mfc="#f59e0b", mec="k", ms=5,
                           label="transition"),
                plt.Line2D([], [], ls="", marker="*", mfc="#ffd60a", mec="k", ms=9, label="start"),
                matplotlib.patches.Patch(fc="#c7cdd4", label="invalid")]
