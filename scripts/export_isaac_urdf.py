@@ -20,6 +20,13 @@ the script checks that URDF forward kinematics matches SrsArm.frames.
 
 Approximations, as in the planner: link geometry is the capsule model (no STL
 meshes), and masses/inertias are rough values only needed by a simulator.
+
+With --schunk PATH (a checkout of ipa320/schunk_modular_robotics, Apache 2.0)
+it also writes world_real.urdf: the official LWA 4D chain (lwa4d.urdf.xacro,
+use_factory_settings:=false) with its STL meshes as VISUALS and the planner's
+capsules as COLLISION, so the robot looks real and collides exactly as in the
+proof. Its joint values equal the planner's (checked: same FK on 202
+postures); the meshes are copied to meshes/.
 """
 
 from __future__ import annotations
@@ -192,6 +199,76 @@ def add_scene(robot, root, obstacles, surf):
         fixed(name, surf.position((u0 + u1) / 2, 0.5), rpy_of(R))
 
 
+# The official chain (lwa4d.urdf.xacro, all axes +z): (origin xyz, origin rpy).
+REAL_CHAIN = [((0, 0, 0), (0, 0, 0)),
+              ((0, 0, 0.240), (-np.pi / 2, -np.pi / 2, 0)),
+              ((0, 0, 0), (np.pi / 2, 0, np.pi / 2)),
+              ((0, 0, 0.328), (-np.pi / 2, -np.pi / 2, 0)),
+              ((0, 0, 0), (np.pi / 2, 0, np.pi / 2)),
+              ((0, 0, 0.323), (-np.pi / 2, -np.pi / 2, 0)),
+              ((0, 0, 0), (np.pi / 2, 0, np.pi / 2))]
+SCHUNK_GREY, SCHUNK_BLACK = "0.79 0.81 0.83 1", "0.12 0.12 0.12 1"
+
+
+def add_arm_real(robot, ap):
+    """The official LWA 4D chain with its meshes (visual) and the planner's
+    capsules (collision). Capsules hang on the link whose +z runs along the
+    segment: link3 (shoulder -> elbow), link5 (elbow -> wrist), link7 (tool)."""
+    material(robot, "schunk_grey", SCHUNK_GREY)
+    material(robot, "schunk_black", SCHUNK_BLACK)
+    base = ET.SubElement(robot, "link", name="arm_base_link")
+    inertial(base, 0.1, r=0.05)
+    caps = {3: (ap.r_upper_arm, ap.d_se), 5: (ap.r_forearm, ap.d_ew), 7: (ap.r_tool, ap.d_wt)}
+    parent = "arm_base_link"
+    for k, (xyz, rpy) in enumerate(REAL_CHAIN, start=1):
+        name = f"arm_{k}_link"
+        link = ET.SubElement(robot, "link", name=name)
+        v = ET.SubElement(link, "visual")
+        ET.SubElement(v, "origin", xyz="0 0 0", rpy="0 0 0")
+        ET.SubElement(ET.SubElement(v, "geometry"), "mesh", filename=f"meshes/{name}.stl")
+        ET.SubElement(v, "material", name="schunk_grey" if k % 2 else "schunk_black")
+        if k in caps:
+            r, L = caps[k]
+            for g, c in ((("cylinder", r, L), (0, 0, L / 2)), (("sphere", r), (0, 0, 0)),
+                         (("sphere", r), (0, 0, L))):
+                shape(link, "collision", g, c)
+        inertial(link, MASS[f"link{k}"], (0, 0, 0), 0.05, 0.0)
+        j = ET.SubElement(robot, "joint", name=f"arm_{k}_joint", type="revolute")
+        ET.SubElement(j, "parent", link=parent)
+        ET.SubElement(j, "child", link=name)
+        ET.SubElement(j, "origin", xyz=f(xyz), rpy=f(rpy))
+        ET.SubElement(j, "axis", xyz="0 0 1")
+        ET.SubElement(j, "limit", lower=f(ap.q_min[k - 1]), upper=f(ap.q_max[k - 1]),
+                      effort="100", velocity="0.43")
+        ET.SubElement(j, "dynamics", damping="1.0", friction="0.0")
+        parent = name
+    ee = ET.SubElement(robot, "link", name="arm_ee_link")
+    inertial(ee, 0.01, r=0.005)
+    j = ET.SubElement(robot, "joint", name="arm_ee_joint", type="fixed")
+    ET.SubElement(j, "parent", link="arm_7_link")
+    ET.SubElement(j, "child", link="arm_ee_link")
+    ET.SubElement(j, "origin", xyz=f((0, 0, ap.d_wt)), rpy="0 0 0")
+    return "arm_base_link"
+
+
+def real_fk(q):
+    """Link-frame origins of the official chain: shoulder = link2, elbow = link4,
+    wrist = link6, tool = ee; and the tool rotation."""
+    p, R, out = np.zeros(3), np.eye(3), {}
+    for k, ((xyz, rpy), qi) in enumerate(zip(REAL_CHAIN, q), start=1):
+        p = p + R @ np.array(xyz)
+        r, pp, y = rpy
+        R = R @ (rot_z(y) @ rot_y(pp) @ _rot_x(r)) @ rot_z(qi)
+        out[k] = p.copy()
+    return dict(shoulder=out[2], elbow=out[4], wrist=out[6], tool=p + R @ np.array([0, 0, 0.0824]),
+                R07=R)
+
+
+def _rot_x(a):
+    c, s_ = np.cos(a), np.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]])
+
+
 def write(robot, path):
     ET.indent(robot, space="  ")
     ET.ElementTree(robot).write(path, xml_declaration=True, encoding="utf-8")
@@ -225,6 +302,8 @@ def main() -> None:
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("--case", choices=sorted(CASES), default="two-chart")
     ap_.add_argument("--out", default=None)
+    ap_.add_argument("--schunk", default=None,
+                     help="checkout of ipa320/schunk_modular_robotics: also write world_real.urdf")
     args = ap_.parse_args()
     out = Path(args.out or f"assets/isaac/{args.case.replace('-', '_')}")
     out.mkdir(parents=True, exist_ok=True)
@@ -260,6 +339,25 @@ def main() -> None:
     add_scene(world, "world", obstacles, surf)
     write(world, out / "world.urdf")
 
+    if args.schunk:
+        import shutil
+        src = Path(args.schunk) / "schunk_description" / "meshes" / "lwa4d"
+        (out / "meshes").mkdir(exist_ok=True)
+        for k in range(1, 8):
+            shutil.copy(src / f"arm_{k}_link.stl", out / "meshes" / f"arm_{k}_link.stl")
+        lic = Path(args.schunk) / "LICENSE"
+        if lic.exists():
+            shutil.copy(lic, out / "meshes" / "LICENSE_schunk_description")
+        real = new_robot(f"{args.case}_world_real")
+        ET.SubElement(real, "link", name="world")
+        rb = add_arm_real(real, ap)
+        j = ET.SubElement(real, "joint", name="world_to_base", type="fixed")
+        ET.SubElement(j, "parent", link="world")
+        ET.SubElement(j, "child", link=rb)
+        ET.SubElement(j, "origin", xyz="0 0 0", rpy="0 0 0")
+        add_scene(real, "world", obstacles, surf)
+        write(real, out / "world_real.urdf")
+
     # Start posture (as the proofs choose it) and one valid goal posture.
     def posture(u, signs_list):
         p = dataclasses.replace(p3, start_u=u)
@@ -289,6 +387,15 @@ def main() -> None:
             err = max(err, float(np.linalg.norm(P[a][0] - F[b])))
         err = max(err, float(np.abs(P["tool_tip"][1] - F["R07"]).max()))
     assert err < 1e-9, f"URDF FK differs from SrsArm by {err}"
+    if args.schunk:
+        e2 = 0.0
+        for q in qs:
+            F, G = arm.frames(q), real_fk(q)
+            e2 = max(e2, max(float(np.linalg.norm(G[k] - F[k]))
+                             for k in ("shoulder", "elbow", "wrist", "tool")),
+                     float(np.abs(G["R07"] - F["R07"]).max()))
+        assert e2 < 1e-9, f"official chain differs from SrsArm by {e2}"
+        print(f"[urdf] official LWA 4D chain vs SrsArm: max error {e2:.1e} (same joint values)")
     for s in (start, goal):
         if s:
             p, R = arm.fk(np.array(s["q"]))
