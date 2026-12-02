@@ -18,3 +18,15 @@ Approximations (same as the planner): collision is the capsule model (cylinder +
 spheres); the real meshes are visual only. The pedestal and the strip have no
 collision; masses are rough. Meshes: schunk_description (Apache 2.0), license in
 `meshes/LICENSE_schunk_description`. `--split` also writes the older separate files.
+
+## Verified in Isaac Sim (2026-12-02)
+
+`two_chart.urdf` imported; the posture script (guide, section 4) found all seven joints
+at `/two_chart/Physics/arm_k_joint` and set the start posture (`task.json` -> `start.q`):
+
+| joint | arm_1 | arm_2 | arm_3 | arm_4 | arm_5 | arm_6 | arm_7 |
+|---|---|---|---|---|---|---|---|
+| deg | −86.04 | 77.59 | 82.57 | 91.17 | −81.70 | 37.61 | 130.70 |
+
+These equal `start.q` in radians converted to degrees. Joint prims live under
+`/two_chart/Physics/`; the names are `arm_1_joint` .. `arm_7_joint` (not `joint1` ..).

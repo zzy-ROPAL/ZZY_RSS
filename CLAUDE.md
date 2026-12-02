@@ -40,6 +40,15 @@
 > 运行 `python3 scripts/run_recursive.py --case {exp2-none,exp2-zgap,exp3-new,two-wall}`;
 > 改动记录 `docs/code_changes_recursive.md`。
 
+> ### Isaac Sim(2026-12-02):two-chart 场景**单个 URDF** 已在 Isaac Sim 里验证
+>
+> `assets/isaac/two_chart/two_chart.urdf`(真实 LWA 4D 网格 + 两个盒子 + 焊接面片,`meshes/` 必须放在旁边),
+> 由 `scripts/export_isaac_urdf.py --case two-chart --schunk <ipa320/schunk_modular_robotics>` 生成;
+> 指南 `isaac_sim_guide.docx`。导入后关节在 `/two_chart/Physics/arm_k_joint`(**不是** `joint1..`),
+> 姿态脚本 7/7 关节设置成功:起始位姿 −86.04 / 77.59 / 82.57 / 91.17 / −81.70 / 37.61 / 130.70°
+> (= `task.json` 的 `start.q`)。脚本只设驱动目标与初始关节状态,**按 Play 才动**。
+> 碰撞仍是规划器的胶囊模型,真实网格只作显示。
+
 > ### 分支地图(2026-11-08)
 >
 > **本文件与代码都在 `main` 上,是最新的。** 待办 #0 / #2 / #3 与"完全脱网格"
