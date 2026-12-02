@@ -1,0 +1,122 @@
+{
+  "case": "two-chart",
+  "verdict": "INFEASIBLE, 3 walls (2 distinct, 1 reused)",
+  "note": "Joint values are for lwa4d_capsule.urdf / world.urdf (radians, joint1..joint7). Collision geometry is the planner's capsule model; the pedestal and the weld patch are visual only.",
+  "patch": {
+    "p0": [
+      0.4,
+      -0.3,
+      0.18
+    ],
+    "p1": [
+      0.4,
+      0.3,
+      0.18
+    ],
+    "sweep": [
+      0.0,
+      0.0,
+      0.06
+    ],
+    "tool_rotation": [
+      [
+        0.40557978767263886,
+        0.5792279653395692,
+        0.7071067811865475
+      ],
+      [
+        0.8191520442889918,
+        -0.573576436351046,
+        0.0
+      ],
+      [
+        0.4055797876726388,
+        0.5792279653395691,
+        -0.7071067811865476
+      ]
+    ],
+    "meaning": "tool tip at p0 + u (p1 - p0) + v sweep, u = 0 start edge, u = 1 goal edge; tool z-axis = tool_rotation[:, 2]"
+  },
+  "obstacles": [
+    {
+      "label": "box0",
+      "center": [
+        0.2,
+        0.0,
+        0.34
+      ],
+      "half_extent": [
+        0.06,
+        0.06,
+        0.06
+      ]
+    },
+    {
+      "label": "box1",
+      "center": [
+        0.2,
+        -0.125,
+        0.16
+      ],
+      "half_extent": [
+        0.06,
+        0.06,
+        0.06
+      ]
+    }
+  ],
+  "start": {
+    "u": 0.0,
+    "v": 0.5,
+    "chart": "+++",
+    "arm_angle_rad": 1.3264502315156905,
+    "q": [
+      -1.5017365888199221,
+      1.3542018020265825,
+      1.4410545679645816,
+      1.59124088578,
+      -1.4258857074264815,
+      0.656451475564428,
+      2.2811136494303486
+    ],
+    "tool_error_m": 6.206335383118183e-17,
+    "collision_free": true
+  },
+  "goal_example": {
+    "u": 1.0,
+    "v": 0.5,
+    "chart": "+++",
+    "arm_angle_rad": -1.5446163880149817,
+    "q": [
+      1.5098480956843219,
+      1.5084743258460578,
+      -1.5963911916470985,
+      1.59124088578,
+      1.588695109125101,
+      0.8130162039519279,
+      2.0673735917982023
+    ],
+    "tool_error_m": 7.850462293418876e-17,
+    "collision_free": true
+  },
+  "joint_limits": {
+    "lower": [
+      -3.1216,
+      -2.12,
+      -3.1216,
+      -2.16,
+      -3.1216,
+      -2.07,
+      -2.94
+    ],
+    "upper": [
+      3.1216,
+      2.12,
+      3.1216,
+      2.16,
+      3.1216,
+      2.07,
+      2.94
+    ]
+  }
+}
