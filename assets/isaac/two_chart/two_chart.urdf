@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<robot name="two-chart_world">
+<robot name="two_chart">
   <material name="link">
     <color rgba="0.85 0.85 0.85 1" />
   </material>
@@ -10,216 +10,194 @@
     <color rgba="0.55 0.55 0.55 1" />
   </material>
   <link name="world" />
-  <link name="base_link">
-    <visual>
-      <origin xyz="0 0 0.12" rpy="0 0 0" />
-      <geometry>
-        <cylinder radius="0.075" length="0.24" />
-      </geometry>
-      <material name="pedestal" />
-    </visual>
+  <material name="schunk_grey">
+    <color rgba="0.79 0.81 0.83 1" />
+  </material>
+  <material name="schunk_black">
+    <color rgba="0.12 0.12 0.12 1" />
+  </material>
+  <link name="arm_base_link">
     <inertial>
-      <origin xyz="0 0 0.12" rpy="0 0 0" />
-      <mass value="5" />
-      <inertia ixx="0.0310312" ixy="0" ixz="0" iyy="0.0310312" iyz="0" izz="0.0140625" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0.1" />
+      <inertia ixx="6.25e-05" ixy="0" ixz="0" iyy="6.25e-05" iyz="0" izz="0.000125" />
     </inertial>
   </link>
-  <link name="link1">
+  <link name="arm_1_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/arm_1_link.stl" />
+      </geometry>
+      <material name="schunk_grey" />
+    </visual>
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="3" />
       <inertia ixx="0.001875" ixy="0" ixz="0" iyy="0.001875" iyz="0" izz="0.00375" />
     </inertial>
   </link>
-  <joint name="joint1" type="revolute">
-    <parent link="base_link" />
-    <child link="link1" />
+  <joint name="arm_1_joint" type="revolute">
+    <parent link="arm_base_link" />
+    <child link="arm_1_link" />
     <origin xyz="0 0 0" rpy="0 0 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-3.1216" upper="3.1216" effort="100" velocity="1.2" />
+    <limit lower="-3.1216" upper="3.1216" effort="100" velocity="0.43" />
     <dynamics damping="1.0" friction="0.0" />
   </joint>
-  <link name="link2">
-    <visual>
-      <origin xyz="0 0 0.164" rpy="0 0 0" />
-      <geometry>
-        <cylinder radius="0.07" length="0.328" />
-      </geometry>
-      <material name="link" />
-    </visual>
-    <collision>
-      <origin xyz="0 0 0.164" rpy="0 0 0" />
-      <geometry>
-        <cylinder radius="0.07" length="0.328" />
-      </geometry>
-    </collision>
+  <link name="arm_2_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <sphere radius="0.07" />
+        <mesh filename="meshes/arm_2_link.stl" />
       </geometry>
-      <material name="link" />
+      <material name="schunk_black" />
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.07" />
-      </geometry>
-    </collision>
-    <visual>
-      <origin xyz="0 0 0.328" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.07" />
-      </geometry>
-      <material name="link" />
-    </visual>
-    <collision>
-      <origin xyz="0 0 0.328" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.07" />
-      </geometry>
-    </collision>
     <inertial>
-      <origin xyz="0 0 0.164" rpy="0 0 0" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="2.5" />
-      <inertia ixx="0.0254758" ixy="0" ixz="0" iyy="0.0254758" iyz="0" izz="0.006125" />
+      <inertia ixx="0.0015625" ixy="0" ixz="0" iyy="0.0015625" iyz="0" izz="0.003125" />
     </inertial>
+  </link>
+  <joint name="arm_2_joint" type="revolute">
+    <parent link="arm_1_link" />
+    <child link="arm_2_link" />
+    <origin xyz="0 0 0.24" rpy="-1.5708 -1.5708 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.12" upper="2.12" effort="100" velocity="0.43" />
+    <dynamics damping="1.0" friction="0.0" />
+  </joint>
+  <link name="arm_3_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <sphere radius="0.0875" />
+        <mesh filename="meshes/arm_3_link.stl" />
       </geometry>
-      <material name="joint" />
+      <material name="schunk_grey" />
     </visual>
-  </link>
-  <joint name="joint2" type="revolute">
-    <parent link="link1" />
-    <child link="link2" />
-    <origin xyz="0 0 0.24" rpy="0 0 0" />
-    <axis xyz="0 1 0" />
-    <limit lower="-2.12" upper="2.12" effort="100" velocity="1.2" />
-    <dynamics damping="1.0" friction="0.0" />
-  </joint>
-  <link name="link3">
+    <collision>
+      <origin xyz="0 0 0.164" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.07" length="0.328" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.328" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.07" />
+      </geometry>
+    </collision>
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="1.5" />
       <inertia ixx="0.0009375" ixy="0" ixz="0" iyy="0.0009375" iyz="0" izz="0.001875" />
     </inertial>
   </link>
-  <joint name="joint3" type="revolute">
-    <parent link="link2" />
-    <child link="link3" />
-    <origin xyz="0 0 0" rpy="0 0 0" />
+  <joint name="arm_3_joint" type="revolute">
+    <parent link="arm_2_link" />
+    <child link="arm_3_link" />
+    <origin xyz="0 0 0" rpy="1.5708 0 1.5708" />
     <axis xyz="0 0 1" />
-    <limit lower="-3.1216" upper="3.1216" effort="100" velocity="1.2" />
+    <limit lower="-3.1216" upper="3.1216" effort="100" velocity="0.43" />
     <dynamics damping="1.0" friction="0.0" />
   </joint>
-  <link name="link4">
-    <visual>
-      <origin xyz="0 0 0.1615" rpy="0 0 0" />
-      <geometry>
-        <cylinder radius="0.06" length="0.323" />
-      </geometry>
-      <material name="link" />
-    </visual>
-    <collision>
-      <origin xyz="0 0 0.1615" rpy="0 0 0" />
-      <geometry>
-        <cylinder radius="0.06" length="0.323" />
-      </geometry>
-    </collision>
+  <link name="arm_4_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <sphere radius="0.06" />
+        <mesh filename="meshes/arm_4_link.stl" />
       </geometry>
-      <material name="link" />
+      <material name="schunk_black" />
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.06" />
-      </geometry>
-    </collision>
-    <visual>
-      <origin xyz="0 0 0.323" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.06" />
-      </geometry>
-      <material name="link" />
-    </visual>
-    <collision>
-      <origin xyz="0 0 0.323" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.06" />
-      </geometry>
-    </collision>
     <inertial>
-      <origin xyz="0 0 0.1615" rpy="0 0 0" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="2" />
-      <inertia ixx="0.0191882" ixy="0" ixz="0" iyy="0.0191882" iyz="0" izz="0.0036" />
-    </inertial>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.084" />
-      </geometry>
-      <material name="joint" />
-    </visual>
-  </link>
-  <joint name="joint4" type="revolute">
-    <parent link="link3" />
-    <child link="link4" />
-    <origin xyz="0 0 0.328" rpy="0 0 0" />
-    <axis xyz="0 1 0" />
-    <limit lower="-2.16" upper="2.16" effort="100" velocity="1.2" />
-    <dynamics damping="1.0" friction="0.0" />
-  </joint>
-  <link name="link5">
-    <inertial>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <mass value="1" />
-      <inertia ixx="0.000625" ixy="0" ixz="0" iyy="0.000625" iyz="0" izz="0.00125" />
+      <inertia ixx="0.00125" ixy="0" ixz="0" iyy="0.00125" iyz="0" izz="0.0025" />
     </inertial>
   </link>
-  <joint name="joint5" type="revolute">
-    <parent link="link4" />
-    <child link="link5" />
-    <origin xyz="0 0 0" rpy="0 0 0" />
+  <joint name="arm_4_joint" type="revolute">
+    <parent link="arm_3_link" />
+    <child link="arm_4_link" />
+    <origin xyz="0 0 0.328" rpy="-1.5708 -1.5708 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-3.1216" upper="3.1216" effort="100" velocity="1.2" />
+    <limit lower="-2.16" upper="2.16" effort="100" velocity="0.43" />
     <dynamics damping="1.0" friction="0.0" />
   </joint>
-  <link name="link6">
+  <link name="arm_5_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/arm_5_link.stl" />
+      </geometry>
+      <material name="schunk_grey" />
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.1615" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.06" length="0.323" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.323" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06" />
+      </geometry>
+    </collision>
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="1" />
       <inertia ixx="0.000625" ixy="0" ixz="0" iyy="0.000625" iyz="0" izz="0.00125" />
     </inertial>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.072" />
-      </geometry>
-      <material name="joint" />
-    </visual>
   </link>
-  <joint name="joint6" type="revolute">
-    <parent link="link5" />
-    <child link="link6" />
-    <origin xyz="0 0 0.323" rpy="0 0 0" />
-    <axis xyz="0 1 0" />
-    <limit lower="-2.07" upper="2.07" effort="100" velocity="1.2" />
+  <joint name="arm_5_joint" type="revolute">
+    <parent link="arm_4_link" />
+    <child link="arm_5_link" />
+    <origin xyz="0 0 0" rpy="1.5708 0 1.5708" />
+    <axis xyz="0 0 1" />
+    <limit lower="-3.1216" upper="3.1216" effort="100" velocity="0.43" />
     <dynamics damping="1.0" friction="0.0" />
   </joint>
-  <link name="link7">
+  <link name="arm_6_link">
     <visual>
-      <origin xyz="0 0 0.0412" rpy="0 0 0" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <cylinder radius="0.04" length="0.0824" />
+        <mesh filename="meshes/arm_6_link.stl" />
       </geometry>
-      <material name="link" />
+      <material name="schunk_black" />
+    </visual>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="1" />
+      <inertia ixx="0.000625" ixy="0" ixz="0" iyy="0.000625" iyz="0" izz="0.00125" />
+    </inertial>
+  </link>
+  <joint name="arm_6_joint" type="revolute">
+    <parent link="arm_5_link" />
+    <child link="arm_6_link" />
+    <origin xyz="0 0 0.323" rpy="-1.5708 -1.5708 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.07" upper="2.07" effort="100" velocity="0.43" />
+    <dynamics damping="1.0" friction="0.0" />
+  </joint>
+  <link name="arm_7_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/arm_7_link.stl" />
+      </geometry>
+      <material name="schunk_grey" />
     </visual>
     <collision>
       <origin xyz="0 0 0.0412" rpy="0 0 0" />
@@ -227,26 +205,12 @@
         <cylinder radius="0.04" length="0.0824" />
       </geometry>
     </collision>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.04" />
-      </geometry>
-      <material name="link" />
-    </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
         <sphere radius="0.04" />
       </geometry>
     </collision>
-    <visual>
-      <origin xyz="0 0 0.0824" rpy="0 0 0" />
-      <geometry>
-        <sphere radius="0.04" />
-      </geometry>
-      <material name="link" />
-    </visual>
     <collision>
       <origin xyz="0 0 0.0824" rpy="0 0 0" />
       <geometry>
@@ -254,34 +218,34 @@
       </geometry>
     </collision>
     <inertial>
-      <origin xyz="0 0 0.0412" rpy="0 0 0" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="0.5" />
-      <inertia ixx="0.000482907" ixy="0" ixz="0" iyy="0.000482907" iyz="0" izz="0.0004" />
+      <inertia ixx="0.0003125" ixy="0" ixz="0" iyy="0.0003125" iyz="0" izz="0.000625" />
     </inertial>
   </link>
-  <joint name="joint7" type="revolute">
-    <parent link="link6" />
-    <child link="link7" />
-    <origin xyz="0 0 0" rpy="0 0 0" />
+  <joint name="arm_7_joint" type="revolute">
+    <parent link="arm_6_link" />
+    <child link="arm_7_link" />
+    <origin xyz="0 0 0" rpy="1.5708 0 1.5708" />
     <axis xyz="0 0 1" />
-    <limit lower="-2.94" upper="2.94" effort="100" velocity="1.2" />
+    <limit lower="-2.94" upper="2.94" effort="100" velocity="0.43" />
     <dynamics damping="1.0" friction="0.0" />
   </joint>
-  <link name="tool_tip">
+  <link name="arm_ee_link">
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <mass value="0.01" />
       <inertia ixx="6.25e-08" ixy="0" ixz="0" iyy="6.25e-08" iyz="0" izz="1.25e-07" />
     </inertial>
   </link>
-  <joint name="tool_joint" type="fixed">
-    <parent link="link7" />
-    <child link="tool_tip" />
+  <joint name="arm_ee_joint" type="fixed">
+    <parent link="arm_7_link" />
+    <child link="arm_ee_link" />
     <origin xyz="0 0 0.0824" rpy="0 0 0" />
   </joint>
   <joint name="world_to_base" type="fixed">
     <parent link="world" />
-    <child link="base_link" />
+    <child link="arm_base_link" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
   <material name="cube0">

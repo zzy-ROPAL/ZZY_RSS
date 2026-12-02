@@ -1,32 +1,30 @@
 #!/usr/bin/env python3
-"""Export a weld-patch case as URDF files for Isaac Sim (or any URDF viewer).
+"""Export a weld-patch case as ONE URDF file for Isaac Sim (or any URDF viewer).
 
-    python3 scripts/export_isaac_urdf.py --case two-chart --out assets/isaac/two_chart
+    python3 scripts/export_isaac_urdf.py --case two-chart --schunk PATH
 
-Writes, from the SAME parameters the proofs use:
+Writes, from the SAME parameters the proofs use, into assets/isaac/<case>/:
 
-    lwa4d_capsule.urdf   the arm: the kinematics and joint limits of ArmParams
-                         (URDF values of the real LWA 4D) and the capsule
-                         collision model of Scene.capsules, as cylinders + spheres
-    scene.urdf           the obstacle boxes (collision), and the weld patch with
-                         its start / goal edges (visual only: the tool touches it)
-    world.urdf           both in one file, for a single import
-    task.json            the patch, the boxes, and a start and a goal posture
-                         (joint values for this URDF, radians)
-
-Joint values are interchangeable with the planner's: the URDF chain is the
-module convention of arm.py (q1 z, q2 y, q3 z, q4 y, q5 z, q6 y, q7 z), and
-the script checks that URDF forward kinematics matches SrsArm.frames.
-
-Approximations, as in the planner: link geometry is the capsule model (no STL
-meshes), and masses/inertias are rough values only needed by a simulator.
+    <case>.urdf   everything in one file: the LWA 4D arm (kinematics and joint
+                  limits of ArmParams, the URDF values of the real robot), the
+                  obstacle boxes (collision), and the weld patch with its start /
+                  goal edges (visual only: the tool touches it)
+    meshes/       the robot's STL meshes (with --schunk). URDF stores only a
+                  file name for a mesh, never the mesh itself, so this folder
+                  must stay next to the .urdf
+    task.json     the patch, the boxes, and a start and a goal posture
+                  (joint values for this URDF, radians)
 
 With --schunk PATH (a checkout of ipa320/schunk_modular_robotics, Apache 2.0)
-it also writes world_real.urdf: the official LWA 4D chain (lwa4d.urdf.xacro,
+the arm is the official LWA 4D chain (lwa4d.urdf.xacro,
 use_factory_settings:=false) with its STL meshes as VISUALS and the planner's
 capsules as COLLISION, so the robot looks real and collides exactly as in the
-proof. Its joint values equal the planner's (checked: same FK on 202
-postures); the meshes are copied to meshes/.
+proof. Without it the arm is drawn as the capsules (no external files at all).
+Either way the joint values equal the planner's (checked: same FK on 202
+postures).
+
+--split also writes the older separate files (lwa4d_capsule.urdf, scene.urdf,
+world.urdf, world_real.urdf).
 """
 
 from __future__ import annotations
@@ -303,7 +301,9 @@ def main() -> None:
     ap_.add_argument("--case", choices=sorted(CASES), default="two-chart")
     ap_.add_argument("--out", default=None)
     ap_.add_argument("--schunk", default=None,
-                     help="checkout of ipa320/schunk_modular_robotics: also write world_real.urdf")
+                     help="checkout of ipa320/schunk_modular_robotics: draw the real robot meshes")
+    ap_.add_argument("--split", action="store_true",
+                     help="also write the separate arm / scene / world files")
     args = ap_.parse_args()
     out = Path(args.out or f"assets/isaac/{args.case.replace('-', '_')}")
     out.mkdir(parents=True, exist_ok=True)
@@ -320,14 +320,21 @@ def main() -> None:
         material(r, "pedestal", PEDESTAL)
         return r
 
-    arm_urdf = new_robot("lwa4d_capsule")
-    add_arm(arm_urdf, ap)
-    write(arm_urdf, out / "lwa4d_capsule.urdf")
+    import tempfile
+    tmp = Path(tempfile.mkdtemp())
+    single = out / f"{args.case.replace('-', '_')}.urdf"
+    for old in ("lwa4d_capsule.urdf", "scene.urdf", "world.urdf", "world_real.urdf"):
+        if not args.split and (out / old).exists():
+            (out / old).unlink()
 
-    scene_urdf = ET.Element("robot", name=f"{args.case}_scene")
-    ET.SubElement(scene_urdf, "link", name="world")
-    add_scene(scene_urdf, "world", obstacles, surf)
-    write(scene_urdf, out / "scene.urdf")
+    if args.split:
+        arm_urdf = new_robot("lwa4d_capsule")
+        add_arm(arm_urdf, ap)
+        write(arm_urdf, out / "lwa4d_capsule.urdf")
+        scene_urdf = ET.Element("robot", name=f"{args.case}_scene")
+        ET.SubElement(scene_urdf, "link", name="world")
+        add_scene(scene_urdf, "world", obstacles, surf)
+        write(scene_urdf, out / "scene.urdf")
 
     world = new_robot(f"{args.case}_world")
     ET.SubElement(world, "link", name="world")
@@ -337,7 +344,12 @@ def main() -> None:
     ET.SubElement(j, "child", link=base)
     ET.SubElement(j, "origin", xyz="0 0 0", rpy="0 0 0")
     add_scene(world, "world", obstacles, surf)
-    write(world, out / "world.urdf")
+    write(world, tmp / "world.urdf")          # for the FK check below
+    if args.split:
+        write(world, out / "world.urdf")
+    if not args.schunk:
+        world.set("name", args.case.replace("-", "_"))
+        write(world, single)
 
     if args.schunk:
         import shutil
@@ -348,7 +360,7 @@ def main() -> None:
         lic = Path(args.schunk) / "LICENSE"
         if lic.exists():
             shutil.copy(lic, out / "meshes" / "LICENSE_schunk_description")
-        real = new_robot(f"{args.case}_world_real")
+        real = new_robot(args.case.replace("-", "_"))
         ET.SubElement(real, "link", name="world")
         rb = add_arm_real(real, ap)
         j = ET.SubElement(real, "joint", name="world_to_base", type="fixed")
@@ -356,7 +368,9 @@ def main() -> None:
         ET.SubElement(j, "child", link=rb)
         ET.SubElement(j, "origin", xyz="0 0 0", rpy="0 0 0")
         add_scene(real, "world", obstacles, surf)
-        write(real, out / "world_real.urdf")
+        write(real, single)
+        if args.split:
+            write(real, out / "world_real.urdf")
 
     # Start posture (as the proofs choose it) and one valid goal posture.
     def posture(u, signs_list):
@@ -382,7 +396,7 @@ def main() -> None:
     err = 0.0
     for q in qs:
         F = arm.frames(q)
-        P = urdf_fk(out / "world.urdf", q)
+        P = urdf_fk(tmp / "world.urdf", q)
         for a, b in (("link2", "shoulder"), ("link4", "elbow"), ("link6", "wrist"), ("tool_tip", "tool")):
             err = max(err, float(np.linalg.norm(P[a][0] - F[b])))
         err = max(err, float(np.abs(P["tool_tip"][1] - F["R07"]).max()))
@@ -405,7 +419,7 @@ def main() -> None:
 
     task = dict(
         case=args.case, verdict=verdict,
-        note="Joint values are for lwa4d_capsule.urdf / world.urdf (radians, joint1..joint7). "
+        note=f"Joint values are for {single.name} (radians, joint 1..7 in order). "
              "Collision geometry is the planner's capsule model; the pedestal and the weld "
              "patch are visual only.",
         patch=dict(p0=list(map(float, surf.p0)), p1=list(map(float, surf.p1)),
@@ -419,7 +433,8 @@ def main() -> None:
         joint_limits=dict(lower=list(ap.q_min), upper=list(ap.q_max)),
     )
     (out / "task.json").write_text(json.dumps(task, indent=2))
-    print(f"[urdf] wrote {out}/{{lwa4d_capsule,scene,world}}.urdf and task.json")
+    print(f"[urdf] wrote {single} and {out / 'task.json'}"
+          + (f" (meshes in {out / 'meshes'})" if args.schunk else ""))
     print(f"[urdf] URDF FK vs SrsArm: max error {err:.1e} over {len(qs)} postures")
     for k in ("start", "goal_example"):
         s = task[k]

@@ -5,19 +5,16 @@ parameters the proofs use. Do not edit by hand; regenerate instead.
 
 | file | contents |
 |---|---|
-| `world_real.urdf` | **real LWA 4D** (official Schunk meshes, `meshes/`) + obstacles + strip, one import; collides through the planner's capsules |
-| `world.urdf` | same scene, robot drawn as capsules |
-| `lwa4d_capsule.urdf` | the arm only (LWA 4D kinematics and joint limits, capsule collision model) |
-| `scene.urdf` | the two cubes (collision) and the weld patch with start/goal edges (visual only) |
-| `task.json` | patch, cubes, a start posture and one goal posture (joint values in radians) |
+| `two_chart.urdf` | **the whole scene in one file**: real LWA 4D (official Schunk meshes), the two cubes (collision), the strip with its start/goal edges (visual only) |
+| `meshes/` | the robot's STL meshes; URDF only names a mesh file, so keep this folder next to the `.urdf` |
+| `task.json` | patch, cubes, a start and one goal posture (joint values in radians) |
+| `isaac_sim_guide.docx` | step-by-step guide |
 
-Step-by-step guide: `isaac_sim_guide.docx`. Keep `meshes/` next to the URDF.
-
-Isaac Sim: File > Import, choose `world_real.urdf` (or the arm and the scene
-separately), tick **Fix Base Link**, joint drive **Position**. Set the joints
-to `task.json` -> `start.q` to see the start posture.
+Isaac Sim: File > Import, choose `two_chart.urdf`, tick **Fix Base Link**, joint drive
+**Position**, **Collision from visuals** off. Set the joints to `task.json` -> `start.q`
+to see the start posture (at q = 0 the arm stands straight up).
 
 Approximations (same as the planner): collision is the capsule model (cylinder +
 spheres); the real meshes are visual only. The pedestal and the strip have no
 collision; masses are rough. Meshes: schunk_description (Apache 2.0), license in
-`meshes/LICENSE_schunk_description`.
+`meshes/LICENSE_schunk_description`. `--split` also writes the older separate files.

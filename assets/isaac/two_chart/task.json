@@ -1,7 +1,7 @@
 {
   "case": "two-chart",
   "verdict": "INFEASIBLE, 3 walls (2 distinct, 1 reused)",
-  "note": "Joint values are for lwa4d_capsule.urdf / world.urdf (radians, joint1..joint7). Collision geometry is the planner's capsule model; the pedestal and the weld patch are visual only.",
+  "note": "Joint values are for two_chart.urdf (radians, joint 1..7 in order). Collision geometry is the planner's capsule model; the pedestal and the weld patch are visual only.",
   "patch": {
     "p0": [
       0.4,
